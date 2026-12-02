@@ -6,14 +6,16 @@
 
 ## Agent workflow
 
-AI agents should use installed package skills through the shared gateway. IDE
-users may continue to use the MCP endpoint.
+AI agents can use `dccmcp` for discovery and calls; the default local
+profile may call an instance directly, while gateway routing is available.
+IDE users may use the MCP endpoint. Prefer typed skills and tools over raw scripts.
 
 ### Install or update the CLI
 
 `dccmcp` is the preferred control path for every shell-capable agent. The
 official installer also provides `dcc-mcp-cli` as a compatibility alias. If
-the CLI is missing, ask the user before installing the latest official release:
+`dccmcp` is missing, even when an older `dcc-mcp-cli` exists, ask the user
+before installing the latest official release:
 
 ```bash
 # Linux/macOS
@@ -27,10 +29,10 @@ Keep an official build current through the release manifest:
 
 ```bash
 dccmcp update check
-dccmcp update apply
+dccmcp update
 ```
 
-`update apply` downloads and stages the latest CLI for the next launch. It
+`update` checks, downloads, and stages the latest CLI for the next launch. It
 does not update a running `dcc-mcp-server`; update that server in its own
 environment.
 
@@ -38,15 +40,18 @@ environment.
 dccmcp dcc-types
 dccmcp list
 dccmcp search --query "<task>" --dcc-type <host>
-dccmcp describe <tool-slug>
+# Follow the returned next_step before calling the selected tool.
 dccmcp call <tool-slug> --json '{"key":"value"}'
 ```
 
-If the package skill is not active, call
-`dccmcp load-skill <skill-name> --dcc-type <host>`. After the task,
-query `dccmcp stats --range 24h --session-id <task-id>` and pass only
-bounded evidence to the `review_skill_improvement` prompt from
-`dcc-mcp-skills-creator`.
+`dcc-types` reports release-catalog support; `list` reports live sessions. If a
+search returns a `next_step`, follow it to load a skill, describe the tool, or
+call it as directed. If the package skill is not active, call
+`dccmcp load-skill <skill-name> --dcc-type <host>`. For post-task improvement,
+route task calls with `--require-gateway --agent-session-id <task-id>`, then
+query `dccmcp stats --range 24h --session-id <task-id>`. Direct local MCP
+calls are not included in gateway statistics. Pass the bounded evidence to
+the `review_skill_improvement` prompt from `dcc-mcp-skills-creator`.
 
 
 ![Workflow showcase](docs/images/dcc-asset-kenney-showcase.webp)
@@ -67,7 +72,9 @@ under CC0 and can be used in commercial projects. Attribution is not required,
 but the Kenney logo is reserved for official Kenney projects.
 
 This skill returns `license_name` and `license_url` for every inspected or
-downloaded asset.
+downloaded asset. Inspection accepts arbitrary URLs and attaches Kenney
+license metadata without verifying that the page belongs to Kenney. Use
+verified Kenney asset pages and check the item’s terms independently.
 
 Downloads also return a validated `asset_descriptor` with the downloaded zip,
 Kenney source URL, and CC0 attribution. The zip may need extraction by a DCC
